@@ -15,7 +15,7 @@ mod backdrop;
 mod backend;
 #[macro_export]
 macro_rules! app_rev {
-    () => { "Rev0.6.2" };
+    () => { "Rev0.6.3" };
 }
 
 mod catalog;

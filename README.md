@@ -1,4 +1,4 @@
-# YoZiNu · Rev0.6.2
+# YoZiNu · Rev0.6.3
 
 YoZiNu là ứng dụng nghe nhạc trên Windows, phát triển từ [ytm-rs](https://github.com/grapedjuice/ytm-rs) theo giấy phép GPL-3.0. Ứng dụng tích hợp YouTube Music, Zing MP3 và NhacCuaTui.
 

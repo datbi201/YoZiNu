@@ -223,6 +223,26 @@ pub(super) fn dev_script(ctx: &egui::Context, raw: &mut egui::RawInput) {
             }
         }
         steps.sort_by(|a, b| a.0.total_cmp(&b.0));
+        // A script that ends with `q` has to end the run. The close below is the app's own
+        // way out, but a hidden test window can stop drawing before that step is reached,
+        // so the process is ended a few seconds after it either way.
+        let quit_at = script
+            .split(';')
+            .filter_map(|step| {
+                let (at, kind) = step.split_once(':')?;
+                if kind.trim() != "q" {
+                    return None;
+                }
+                at.trim().parse::<f64>().ok()
+            })
+            .fold(None::<f64>, |acc, at| Some(acc.map_or(at, |a| a.max(at))));
+        if let Some(at) = quit_at {
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_secs_f64(at.max(0.0) + 4.0));
+                log::warn!("script: still running four seconds after its quit step; ending it");
+                hard_exit();
+            });
+        }
         steps
     });
     let now = START.get_or_init(Instant::now).elapsed().as_secs_f64();
@@ -252,7 +272,13 @@ pub(super) fn dev_script(ctx: &egui::Context, raw: &mut egui::RawInput) {
                     }
                 });
             }
-            Step::Quit => std::process::exit(0),
+            Step::Quit => {
+                log::info!("script: quit");
+                // The window's own close, as a listener's close button does it, so the app
+                // saves its state on the way out. The timer armed at the script's start
+                // ends the run if this never gets a frame to happen in.
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
         }
     }
     NEXT.store(next, Ordering::Relaxed);
@@ -269,6 +295,17 @@ pub(super) fn dev_script(ctx: &egui::Context, raw: &mut egui::RawInput) {
             ctx.request_repaint();
         });
     }
+}
+
+/// Ends the process at once. A scripted run can't wait on libraries unloading, which the
+/// normal exit does and a hidden window can stall; this doesn't wait for anything.
+fn hard_exit() -> ! {
+    #[cfg(windows)]
+    unsafe {
+        use windows::Win32::System::Threading::{GetCurrentProcess, TerminateProcess};
+        let _ = TerminateProcess(GetCurrentProcess(), 0);
+    }
+    std::process::exit(0)
 }
 
 /// A `YTM_*` dev hook, read once: several are checked every frame.

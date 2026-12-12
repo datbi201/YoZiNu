@@ -1,5 +1,11 @@
 # Lịch sử YoZiNu
 
+## Rev0.6.3 — 29/11/2026
+
+- Sửa lỗi thoát của kịch bản kiểm thử: bước `q` gọi thẳng `std::process::exit(0)` nên có lúc treo khi Windows dỡ thư viện trong cửa sổ ẩn. Nay bước này đóng cửa sổ như người dùng bấm nút đóng, ứng dụng lưu trạng thái rồi thoát; kèm mốc chặn cứng 4 giây nếu cửa sổ không kịp xử lý.
+- Dọn ba biến thống kê bộ đệm ảnh còn sót từ dải RAM đã tháo ở Rev0.6.2 (`EVICTED`, `HELD`, `HELD_BYTES`); chúng chỉ được ghi mà không đọc.
+- Không đổi giao diện, bố cục, bộ phát hay ba cơ chế tiết kiệm RAM của Feather Lite.
+
 ## Rev0.6.2 — 20/11/2026
 
 - Playlist tổng hợp có nút **Xóa tất cả**, dọn mọi bài đã lưu và ghi playlist rỗng lên máy. Các nút Nhập/Xuất liên kết vẫn giữ nguyên.

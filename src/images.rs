@@ -4,7 +4,7 @@
 //! Reusing the backend's reqwest client avoids a second HTTP/TLS stack in the binary.
 
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -200,10 +200,6 @@ const LITE_COVERS: usize = 48;
 /// Whether the light layout is drawing: covers are then kept by count (above) rather than
 /// by the byte budget, so browsing a long list can't grow the cache past it.
 static LITE: AtomicBool = AtomicBool::new(false);
-/// How many cover textures were let go since launch, and what the cache holds now.
-static EVICTED: AtomicU64 = AtomicU64::new(0);
-static HELD: AtomicU64 = AtomicU64::new(0);
-static HELD_BYTES: AtomicU64 = AtomicU64::new(0);
 /// How long Feather Lite keeps its small cover cache before dropping it by itself.
 const LITE_CLEAR_EVERY: Duration = Duration::from_secs(5 * 60);
 static LAST_LITE_CLEAR: Mutex<Option<Instant>> = Mutex::new(None);
@@ -243,8 +239,6 @@ pub fn clear_covers(ctx: &egui::Context) {
     for l in loaders.bytes.lock().iter() {
         l.forget_all();
     }
-    HELD.store(0, Ordering::Relaxed);
-    HELD_BYTES.store(0, Ordering::Relaxed);
 }
 
 /// A big picture (now playing's cover, a banner: 3.5 MB at 960 px) not drawn for this
@@ -340,15 +334,11 @@ impl TextureLoader for Textures {
             if over > 0 {
                 covers.sort_unstable();
                 for (_, uri) in covers.into_iter().take(over) {
-                    if state.cache.remove(&uri).is_some() {
-                        EVICTED.fetch_add(1, Ordering::Relaxed);
-                    }
+                    state.cache.remove(&uri);
                 }
             }
         }
         let mut total = state.cache.values().map(|t| t.handle.byte_size()).sum::<usize>();
-        HELD.store(state.cache.len() as u64, Ordering::Relaxed);
-        HELD_BYTES.store(total as u64, Ordering::Relaxed);
         if total <= TEXTURE_BUDGET {
             return;
         }
