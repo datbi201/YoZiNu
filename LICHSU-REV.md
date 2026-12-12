@@ -1,5 +1,11 @@
 # Lịch sử YoZiNu
 
+## Rev0.6.3 (bản build lại 12/12/2026) — Hotfix kết nối Zing MP3
+
+- Sửa lõi client Zing: khi dịch vụ trả `err -201` ("Có lỗi xảy ra xin vui lòng thử lại!"), cookie phiên (`zmp3_rqid`) nay được lấy lại sau 400 ms rồi thử một lần, giống cách đã xử lý lỗi chữ ký `-104`. Trước đây `-201` giữ cookie cũ suốt phiên nên trang chủ cứ báo "Không tải được trang chủ Zing MP3." dù API vẫn sống.
+- Chặn vòng lặp bắn lại cùng một truy vấn vừa lỗi ở màn hình Zing: kết quả lỗi đứng yên cho đến khi đổi từ khoá hoặc bấm **Thử lại**.
+- Không đổi nhãn phiên bản, giao diện, 11 bố cục, bộ phát, hàng đợi, tìm kiếm ba nguồn, lời đồng bộ hay ba cơ chế tiết kiệm RAM của Feather Lite. Đây chỉ là bản build lại của Rev0.6.3 để đưa hotfix lên file chạy.
+
 ## Rev0.6.3 — 29/11/2026
 
 - Sửa lỗi thoát của kịch bản kiểm thử: bước `q` gọi thẳng `std::process::exit(0)` nên có lúc treo khi Windows dỡ thư viện trong cửa sổ ẩn. Nay bước này đóng cửa sổ như người dùng bấm nút đóng, ứng dụng lưu trạng thái rồi thoát; kèm mốc chặn cứng 4 giây nếu cửa sổ không kịp xử lý.

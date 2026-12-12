@@ -82,8 +82,11 @@ impl Client {
         Ok(joined)
     }
 
-    /// One signed API call; returns the envelope's `data`. A signature error
-    /// (stale cookies) is retried once with fresh cookies.
+    /// One signed API call; returns the envelope's `data`. A stale session
+    /// (signature error -104, or the service's "please try again" -201, which
+    /// the web client answers to a burst or an old `zmp3_rqid`) is retried once
+    /// with fresh cookies after a short pause, so one bad cookie can't hold the
+    /// whole page down for the rest of the run.
     async fn call(&self, path: &str, params: &[(&str, String)], hash_tpl: &str) -> anyhow::Result<serde_json::Value> {
         let key = API_KEY.ok_or_else(|| anyhow::anyhow!("Zing MP3 build configuration is missing"))?;
         let secret = SECRET_KEY.ok_or_else(|| anyhow::anyhow!("Zing MP3 build configuration is missing"))?;
@@ -103,8 +106,9 @@ impl Client {
                 return Ok(v.get("data").cloned().unwrap_or(serde_json::Value::Null));
             }
             let msg = v.get("msg").and_then(serde_json::Value::as_str).unwrap_or("").to_owned();
-            if err == -104 && attempt == 0 {
+            if matches!(err, -104 | -201) && attempt == 0 {
                 *self.cookies.lock().await = None;
+                tokio::time::sleep(std::time::Duration::from_millis(400)).await;
                 continue;
             }
             anyhow::bail!("Zing error {err}: {msg}");

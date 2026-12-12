@@ -36,7 +36,10 @@ impl App {
 
     pub(super) fn load_catalog_search(&mut self, source: Catalog, query: &str) {
         let state = self.catalog_state_mut(source);
-        if state.loading && state.searched == query {
+        // A failed query stays failed until the listener changes it or presses
+        // Retry: otherwise a fast error response lets the page fire the same
+        // request again on the very next frame, and Zing answers -201 to the burst.
+        if state.searched == query && (state.loading || state.search_failed) {
             return;
         }
         state.searched = query.to_owned();
@@ -178,6 +181,10 @@ pub(super) fn page(app: &mut App, ui: &mut Ui, now: f64, source: Catalog) {
         }
     }
     if retry_page {
+        // Retry is the listener's explicit go-ahead to ask once more.
+        let state = app.catalog_state_mut(source);
+        state.search_failed = false;
+        state.home_failed = false;
         app.actions.push(Action::Go(app.page.clone()));
     }
     if let Some(track) = added {
